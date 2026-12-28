@@ -1,6 +1,26 @@
+import org.gradle.api.tasks.testing.Test
+import org.gradle.api.tasks.Copy
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+}
+
+val robolectricMavenSdkJars = file("${System.getProperty("user.home")}/.m2/repository/org/robolectric/android-all-instrumented")
+val robolectricFlatDependencyDir = layout.buildDirectory.dir("robolectric-dependencies")
+if (robolectricMavenSdkJars.isDirectory) {
+    val stageRobolectricSdkJars = tasks.register<Copy>("stageRobolectricSdkJars") {
+        from(robolectricMavenSdkJars) {
+            include("**/*.jar")
+            eachFile { path = name }
+            includeEmptyDirs = false
+        }
+        into(robolectricFlatDependencyDir)
+    }
+    tasks.withType<Test>().configureEach {
+        dependsOn(stageRobolectricSdkJars)
+    }
 }
 
 android {
@@ -33,6 +53,20 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Robolectric's local resolver expects flattened artifact jars. This also avoids
+            // URI-escaped Windows profile paths when the username contains spaces.
+            if (robolectricMavenSdkJars.isDirectory) {
+                it.systemProperty("robolectric.dependency.dir", robolectricFlatDependencyDir.get().asFile.absolutePath)
+            }
+        }
+    }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -44,7 +78,14 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.room.testing)
+    testImplementation(libs.robolectric)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

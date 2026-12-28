@@ -2,6 +2,8 @@ package com.himani.bankai.domain.model
 
 /** The amount of human oversight applied to a case review. */
 enum class AutonomyMode {
+    HUMAN_APPROVAL_MODE,
+    EXCEPTION_ONLY_MODE,
     HUMAN_APPROVAL_REQUIRED,
     HUMAN_REVIEW_ONLY_ON_EXCEPTION,
 }
