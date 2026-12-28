@@ -71,6 +71,8 @@ enum class RiskLevel {
 enum class RecommendationDecision {
     APPROVE,
     REQUEST_MORE_INFORMATION,
+    MANUAL_REVIEW,
+    ESCALATE,
     ESCALATE_FOR_REVIEW,
     DECLINE,
 }
